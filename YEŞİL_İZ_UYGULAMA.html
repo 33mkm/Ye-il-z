@@ -1,0 +1,741 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes, viewport-fit=cover, shrink-to-fit=no">
+    <title>Yeşil İz · Geri Dönüşüm Asistanı</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+        html, body { width:100%; height:100%; overflow:hidden; }
+        body { font-family:system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; background:#0a1a12; display:flex; justify-content:center; align-items:center; min-height:100dvh; padding:12px; touch-action:manipulation; }
+        .phone-frame { width:320px; max-width:100%; height:640px; max-height:100dvh; max-height:-webkit-fill-available; background:#f4fbf7; border-radius:48px; overflow:hidden; box-shadow:0 30px 50px rgba(0,0,0,0.4), 0 0 0 7px #1b5e3f; display:flex; flex-direction:column; position:relative; }
+        .login-page { display:flex; flex-direction:column; justify-content:center; align-items:center; flex:1; background:linear-gradient(145deg, #d9f0e1 0%, #b8dfc5 100%); padding:24px 20px; text-align:center; overflow-y:auto; -webkit-overflow-scrolling:touch; }
+        .login-logo { background:white; width:64px; height:64px; border-radius:32px; display:flex; align-items:center; justify-content:center; margin-bottom:20px; box-shadow:0 8px 16px rgba(0,0,0,0.08); }
+        .login-logo i { font-size:36px; color:#1b5e3f; }
+        .login-title { font-size:24px; font-weight:800; color:#1b5e3f; margin-bottom:6px; }
+        .login-sub { font-size:13px; color:#2c5a3e; margin-bottom:28px; font-weight:500; }
+        .input-group { width:100%; margin-bottom:14px; position:relative; }
+        .input-group i.left-icon { position:absolute; left:14px; top:16px; color:#1b5e3f; font-size:15px; pointer-events:none; }
+        .input-group input { width:100%; padding:12px 44px 12px 40px; border:1px solid #cfe5d2; border-radius:40px; font-size:13px; background:white; outline:none; }
+        .input-group input:focus { border-color:#1b5e3f; box-shadow:0 0 0 3px rgba(27,94,63,0.2); }
+        .input-group .toggle-password { position:absolute; right:14px; top:50%; transform:translateY(-50%); color:#1b5e3f; font-size:16px; cursor:pointer; background:none; border:none; padding:0; line-height:1; z-index:2; }
+        .login-btn { background:#1b5e3f; color:white; border:none; width:100%; padding:12px; border-radius:40px; font-weight:700; font-size:15px; margin-top:12px; cursor:pointer; transition:0.2s; }
+        .login-btn:active { transform:scale(0.97); background:#0f452e; }
+        .register-link { text-align:center; margin:16px 0 10px; font-size:12px; }
+        .register-link a { color:#1b5e3f; font-weight:600; text-decoration:none; cursor:pointer; }
+        .contact-support-btn { background:transparent; border:1px solid #1b5e3f; color:#1b5e3f; width:100%; padding:10px; border-radius:40px; font-weight:600; margin-top:10px; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:6px; font-size:13px; }
+        .contact-support-btn:active { background:rgba(27,94,63,0.1); transform:scale(0.97); }
+        .remember-row { display:flex; align-items:center; gap:6px; width:100%; margin:8px 0; font-size:12px; color:#1f3b2c; justify-content:flex-start; padding-left:4px; }
+        .remember-row input { width:auto; margin-right:4px; }
+        .contact-modal-overlay, .register-modal-overlay { position:absolute; top:0; left:0; right:0; bottom:0; z-index:300; display:flex; align-items:center; justify-content:center; visibility:hidden; opacity:0; transition:0.2s; }
+        .contact-modal-overlay.active, .register-modal-overlay.active { visibility:visible; opacity:1; }
+        .contact-modal-card { background:white; width:240px; border-radius:36px; padding:20px 18px; text-align:center; }
+        .close-contact-btn { background:#1b5e3f; color:white; border:none; padding:8px 18px; border-radius:40px; cursor:pointer; margin-top:12px; }
+        .register-modal-card { background:white; width:260px; border-radius:48px; padding:24px 20px; text-align:center; }
+        .register-actions { display:flex; gap:12px; margin-top:20px; }
+        .btn-register { background:#1b5e3f; color:white; border:none; padding:12px; border-radius:40px; font-weight:bold; cursor:pointer; flex:1; }
+        .btn-cancel-reg { background:#eef3ec; color:#2c5a3e; border:none; padding:12px; border-radius:40px; font-weight:bold; cursor:pointer; flex:1; }
+        #appContainer { display:none; flex:1; flex-direction:column; height:100%; }
+        .status-bar { background:#1b5e3f; color:white; padding:10px 18px 4px; display:flex; justify-content:space-between; font-size:13px; font-weight:600; }
+        .app-header { background:#1b5e3f; color:white; padding:6px 18px 12px; display:flex; align-items:center; justify-content:space-between; }
+        .logo-area { display:flex; align-items:center; gap:8px; }
+        .app-title { font-weight:700; font-size:22px; }
+        .header-icons { display:flex; gap:16px; font-size:18px; cursor:pointer; align-items:center; }
+        .hamburger-menu-icon { display:none; font-size:20px; color:white; cursor:pointer; }
+        .hamburger-menu-icon.visible { display:block; }
+        .page { display:none; flex:1; background:#f4fbf7; padding:12px 14px; overflow-y:auto; position:relative; -webkit-overflow-scrolling:touch; }
+        .page.active { display:block; }
+        .green-card { background:linear-gradient(135deg, #1b5e3f, #0a3b26); border-radius:24px; padding:16px 14px; color:white; margin-bottom:14px; box-shadow:0 6px 0 #0a2e1e; position:relative; overflow:hidden; }
+        .green-card::after { content:"♻️🌱🍃"; position:absolute; bottom:-6px; right:-4px; font-size:44px; opacity:0.12; transform:rotate(-10deg); pointer-events:none; }
+        .card-label { font-size:12px; opacity:0.9; margin-bottom:6px; display:flex; gap:6px; }
+        .card-points { font-size:34px; font-weight:800; margin-bottom:4px; }
+        .card-points small { font-size:15px; font-weight:500; opacity:0.85; }
+        .card-id { font-size:11px; opacity:0.65; margin-bottom:10px; }
+        .progress-container { margin-top:4px; }
+        .progress-label { display:flex; justify-content:space-between; font-size:10px; margin-bottom:4px; }
+        .progress-bar { height:6px; background:rgba(255,255,255,0.3); border-radius:10px; overflow:hidden; }
+        .progress-fill { height:100%; background:#a7c957; border-radius:10px; width:0%; transition:width 0.3s ease; }
+        .quick-actions { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-bottom:14px; }
+        .action-btn { background:white; border-radius:18px; padding:10px 4px; border:1px solid #cfe5d2; display:flex; flex-direction:column; align-items:center; gap:4px; cursor:pointer; transition:0.1s; font-family:inherit; }
+        .action-btn:active { transform:scale(0.97); background:#f0faf2; }
+        .action-btn i { font-size:18px; color:#1b5e3f; }
+        .action-btn span { font-weight:600; font-size:10px; color:#1f3b2c; }
+        .section-header { display:flex; justify-content:space-between; margin:12px 0 6px; align-items:baseline; }
+        .section-header h3 { font-size:14px; font-weight:700; color:#0f2e1f; display:flex; gap:4px; }
+        .section-header a { color:#1b5e3f; font-size:11px; font-weight:600; text-decoration:none; }
+        .categories-scroll { display:flex; gap:8px; overflow-x:auto; padding:4px 0 8px; -webkit-overflow-scrolling:touch; }
+        .category-chip { background:white; border:1px solid #a7c957; padding:6px 12px; border-radius:40px; font-size:11px; font-weight:500; cursor:pointer; white-space:nowrap; }
+        .category-chip.active { background:#1b5e3f; color:white; border-color:#1b5e3f; }
+        .point-card, .reward-card, .mission-card, .game-card { background:white; border-radius:16px; padding:10px 12px; margin-bottom:8px; border:1px solid #e2efdf; display:flex; gap:10px; align-items:center; cursor:pointer; }
+        .card-icon { background:#e2f3e4; width:38px; height:38px; border-radius:14px; display:flex; align-items:center; justify-content:center; font-size:20px; color:#1b5e3f; flex-shrink:0; }
+        .card-icon span.emoji { font-size:22px; }
+        .card-content { flex:1; }
+        .card-title { font-weight:700; font-size:12px; margin-bottom:2px; }
+        .card-subtitle { font-size:10px; color:#6b7280; margin-bottom:2px; }
+        .leaderboard-item { display:flex; align-items:center; gap:10px; padding:8px 0; border-bottom:1px solid #e0ecd9; }
+        .rank { font-weight:800; width:28px; color:#1b5e3f; font-size:12px; }
+        .user-info { flex:1; display:flex; align-items:center; gap:6px; font-weight:500; font-size:11px; }
+        .user-points { font-weight:700; color:#1b5e3f; font-size:12px; }
+        .profile-header { display:flex; align-items:center; gap:14px; margin-bottom:18px; position:relative; }
+        .avatar { background:#1b5e3f; width:56px; height:56px; border-radius:28px; display:flex; align-items:center; justify-content:center; font-size:28px; color:white; overflow:hidden; flex-shrink:0; cursor:pointer; position:relative; }
+        .avatar img { width:100%; height:100%; object-fit:cover; }
+        .avatar-overlay { position:absolute; inset:0; background:rgba(0,0,0,0.4); border-radius:50%; display:flex; align-items:center; justify-content:center; opacity:0; transition:opacity 0.2s; pointer-events:none; }
+        .avatar:hover .avatar-overlay { opacity:1; }
+        .stats-grid { display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; margin:14px 0; }
+        .stat-box { background:white; border-radius:18px; padding:10px 4px; text-align:center; border:1px solid #cfe5d2; }
+        .stat-box i { font-size:18px; color:#1b5e3f; margin-bottom:4px; }
+        .stat-value { font-size:16px; font-weight:800; }
+        .bottom-nav { background:white; padding:6px 14px 8px; display:flex; justify-content:space-around; border-top:1px solid #cfe5d2; }
+        .nav-item { display:flex; flex-direction:column; align-items:center; gap:2px; color:#9ca3af; font-size:10px; cursor:pointer; }
+        .nav-item i { font-size:18px; }
+        .nav-item.active { color:#1b5e3f; font-weight:600; }
+        .map-wrapper { border-radius:20px; overflow:hidden; margin-bottom:10px; border:2px solid white; }
+        #map { height:170px; width:100%; background:#cfe5d2; }
+        .map-controls { display:flex; gap:8px; margin:8px 0 4px; flex-wrap:wrap; }
+        .map-btn { background:white; border:1px solid #cfe5d2; padding:7px 12px; border-radius:40px; font-size:11px; cursor:pointer; display:flex; gap:5px; font-family:inherit; }
+        .city-select-wrapper { flex:1; }
+        #citySelect { width:100%; padding:7px 10px; border-radius:40px; border:1px solid #cfe5d2; background:white; font-size:11px; }
+        .toast-message { position:absolute; bottom:80px; left:50%; transform:translateX(-50%); background:#0f2e1f; color:white; padding:8px 20px; border-radius:60px; font-size:12px; opacity:0; pointer-events:none; z-index:1000; white-space:nowrap; transition:opacity 0.3s; }
+        .ai-fab { position:absolute; bottom:76px; right:12px; background:#1b5e3f; color:white; width:44px; height:44px; border-radius:24px; display:none; align-items:center; justify-content:center; font-size:20px; box-shadow:0 6px 14px rgba(0,0,0,0.18); cursor:pointer; z-index:98; border:2px solid white; transition:0.2s; }
+        .ai-fab.active { display:none; }
+        .ai-modal { position:absolute; bottom:66px; right:6px; width:248px; background:white; border-radius:18px; box-shadow:0 6px 20px rgba(0,0,0,0.16); z-index:101; display:flex; flex-direction:column; opacity:0; visibility:hidden; transform:translateY(16px); transition:0.25s; overflow:hidden; border:1px solid #e0efdb; }
+        .ai-modal.active { opacity:1; visibility:visible; transform:translateY(0); }
+        .ai-header { display:flex; align-items:center; padding:10px 12px; border-bottom:1px solid #e9f0e6; background:#f9fdf9; }
+        .ai-avatar { background:#1b5e3f; width:32px; height:32px; border-radius:16px; display:flex; align-items:center; justify-content:center; color:white; font-size:16px; margin-right:8px; }
+        .ai-header h3 { flex:1; font-size:13px; font-weight:700; color:#1b5e3f; }
+        .ai-close { background:none; border:none; font-size:18px; color:#1b5e3f; cursor:pointer; }
+        .ai-messages { flex:1; padding:8px; overflow-y:auto; max-height:160px; background:#ffffff; -webkit-overflow-scrolling:touch; }
+        .message { display:flex; margin-bottom:6px; }
+        .message-bubble { max-width:85%; padding:7px 10px; border-radius:16px; font-size:11px; }
+        .message.ai .message-bubble { background:#e4f3e3; color:#0f2e1f; }
+        .message.user .message-bubble { background:#1b5e3f; color:white; }
+        .ai-suggestions { display:flex; flex-wrap:wrap; gap:4px; padding:6px 8px; border-top:1px solid #e3ede0; background:#f9fdf9; }
+        .suggestion-chip { background:white; border:1px solid #a7c957; padding:4px 8px; border-radius:16px; font-size:10px; cursor:pointer; }
+        .ai-input-area { display:flex; padding:6px 8px; gap:5px; border-top:1px solid #e3ede0; background:#f9fdf9; }
+        .ai-input { flex:1; padding:7px 10px; border-radius:16px; border:1px solid #cfe5d2; font-size:11px; }
+        .ai-send { background:#1b5e3f; border:none; width:32px; border-radius:16px; color:white; cursor:pointer; }
+        .back-btn { background:none; border:none; font-size:20px; color:#1b5e3f; margin-right:12px; cursor:pointer; }
+        .report-modal-overlay, .friend-modal-overlay { position:absolute; top:0; left:0; right:0; bottom:0; background:rgba(0,0,0,0.5); z-index:200; display:flex; align-items:center; justify-content:center; visibility:hidden; opacity:0; transition:0.2s; }
+        .report-modal-overlay.active, .friend-modal-overlay.active { visibility:visible; opacity:1; }
+        .report-modal-card { background:white; width:270px; border-radius:32px; padding:18px 14px; text-align:center; max-height:80vh; overflow-y:auto; -webkit-overflow-scrolling:touch; }
+        .friend-modal-card { background:white; width:260px; border-radius:32px; padding:20px 18px; text-align:center; }
+        .btn-submit { background:#1b5e3f; color:white; border:none; padding:8px 16px; border-radius:40px; margin-top:8px; cursor:pointer; font-family:inherit; }
+        .btn-cancel { background:#eef3ec; border:none; padding:8px 16px; border-radius:40px; margin-top:6px; cursor:pointer; font-family:inherit; }
+        .waste-type-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:10px 0; }
+        .waste-type-card { background:#f9fdf9; border:2px solid #e0efdb; border-radius:18px; padding:12px 4px; cursor:pointer; transition:0.2s; display:flex; flex-direction:column; align-items:center; gap:4px; }
+        .waste-type-card span.emoji { font-size:30px; }
+        .waste-type-card span.label { font-weight:600; font-size:11px; color:#1f3b2c; }
+        .waste-type-card.selected { border-color:#1b5e3f; background:#e2f3e4; }
+        .reward-card button { background:#1b5e3f; color:white; border:none; padding:5px 14px; border-radius:16px; cursor:pointer; font-weight:600; font-size:11px; }
+        .drawer-overlay { position:absolute; top:0; left:0; right:0; bottom:0; background:rgba(0,0,0,0.4); z-index:150; opacity:0; pointer-events:none; transition:0.3s; }
+        .drawer-overlay.active { opacity:1; pointer-events:auto; }
+        .drawer-panel { position:absolute; top:0; right:-280px; width:260px; height:100%; background:white; z-index:151; transition:right 0.3s ease; box-shadow:-10px 0 30px rgba(0,0,0,0.15); border-radius:24px 0 0 24px; padding:18px 14px; display:flex; flex-direction:column; }
+        .drawer-panel.active { right:0; }
+        .drawer-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:16px; padding-bottom:14px; border-bottom:1px solid #e9f0e6; }
+        .drawer-header h3 { font-size:15px; font-weight:700; color:#1b5e3f; }
+        .drawer-close { background:none; border:none; font-size:20px; color:#1b5e3f; cursor:pointer; }
+        .drawer-menu { display:flex; flex-direction:column; gap:2px; flex:1; overflow-y:auto; -webkit-overflow-scrolling:touch; }
+        .drawer-item { display:flex; align-items:center; gap:10px; padding:10px 12px; border-radius:16px; cursor:pointer; font-size:12px; color:#1f3b2c; transition:background 0.15s; }
+        .drawer-item i { width:20px; font-size:15px; color:#1b5e3f; text-align:center; }
+        .drawer-item:hover { background:#f0faf2; }
+        .drawer-item.logout { color:#d32f2f; }
+        .drawer-item.logout i { color:#d32f2f; }
+        .drawer-back { display:flex; align-items:center; gap:6px; padding:8px 0; margin-bottom:10px; cursor:pointer; font-size:13px; color:#1b5e3f; font-weight:500; }
+        .drawer-content { flex:1; overflow-y:auto; display:none; -webkit-overflow-scrolling:touch; }
+        .drawer-content.active { display:block; }
+        .drawer-form { display:none; flex-direction:column; gap:8px; }
+        .drawer-form.active { display:flex; }
+        .drawer-form input { padding:8px 12px; border-radius:16px; border:1px solid #cfe5d2; }
+        .form-buttons { display:flex; gap:6px; }
+        .form-buttons button { flex:1; padding:7px; border-radius:16px; border:none; font-weight:600; }
+        .photo-upload-area { margin:8px 0; display:flex; flex-direction:column; align-items:center; gap:4px; }
+        .photo-upload-btn { background:#f0faf2; border:2px dashed #a7c957; border-radius:16px; padding:6px 12px; font-size:11px; cursor:pointer; }
+        .photo-preview { width:60px; height:60px; border-radius:14px; object-fit:cover; display:none; }
+        .game-area { display:flex; flex-direction:column; flex:1; }
+        .game-canvas { position:relative; background:#e2f3e4; border-radius:20px; min-height:180px; margin-bottom:10px; overflow:hidden; display:flex; align-items:center; justify-content:center; flex-direction:column; padding:10px; }
+        .trash-item { position:absolute; font-size:36px; user-select:none; pointer-events:none; }
+        .recycle-box { position:absolute; bottom:10px; width:55px; height:55px; border-radius:12px; border:2px solid white; display:flex; align-items:center; justify-content:center; font-size:28px; font-weight:bold; color:white; cursor:pointer; box-shadow:0 4px 8px rgba(0,0,0,0.1); transition:transform 0.1s; }
+        .recycle-box:active { transform:scale(0.9); }
+        .recycle-box.glass { background:#2e7d32; left:15px; }
+        .recycle-box.plastic { background:#f9a825; left:85px; }
+        .recycle-box.paper { background:#1565c0; left:155px; }
+        .recycle-box.metal { background:#757575; left:225px; }
+        .game-info { display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; }
+        .game-score { font-weight:700; color:#1b5e3f; font-size:14px; }
+        .game-timer { background:#fff; border-radius:20px; padding:4px 12px; font-weight:700; color:#d32f2f; font-size:13px; }
+        .chat-area { flex:1; display:flex; flex-direction:column; background:white; border-radius:18px; border:1px solid #e2efdf; overflow:hidden; max-height:180px; }
+        .chat-messages { flex:1; padding:8px; overflow-y:auto; background:#f9fdf9; -webkit-overflow-scrolling:touch; }
+        .chat-input-area { display:flex; padding:6px 8px; gap:6px; border-top:1px solid #e3ede0; }
+        .chat-input { flex:1; padding:6px 10px; border-radius:16px; border:1px solid #cfe5d2; font-size:11px; }
+        .chat-send { background:#1b5e3f; color:white; border:none; width:30px; border-radius:16px; cursor:pointer; font-size:12px; }
+        .word-letters { display:flex; gap:8px; flex-wrap:wrap; justify-content:center; margin:10px 0; }
+        .word-letter { background:white; border:2px solid #1b5e3f; border-radius:12px; width:36px; height:36px; display:flex; align-items:center; justify-content:center; font-size:20px; font-weight:700; cursor:pointer; color:#1b5e3f; }
+        .word-input { border:2px solid #1b5e3f; border-radius:12px; padding:8px 16px; font-size:18px; text-align:center; width:200px; margin:10px 0; }
+        .quiz-option { background:white; border:2px solid #cfe5d2; border-radius:16px; padding:10px; margin:6px 0; cursor:pointer; font-size:13px; text-align:center; transition:0.2s; }
+        .quiz-option:active { background:#e2f3e4; }
+        .quiz-option.correct { background:#a7c957; border-color:#1b5e3f; color:white; }
+        .quiz-option.wrong { background:#ef9a9a; border-color:#d32f2f; color:white; }
+        .match-grid { display:grid; grid-template-columns:1fr 1fr 1fr 1fr; gap:8px; margin:10px; }
+        .match-card { background:white; border:2px solid #cfe5d2; border-radius:12px; aspect-ratio:1; display:flex; align-items:center; justify-content:center; font-size:28px; cursor:pointer; transition:0.2s; }
+        .match-card.flipped { background:#1b5e3f; color:white; }
+        .match-card.matched { background:#a7c957; pointer-events:none; }
+        .click-target { position:absolute; font-size:40px; cursor:pointer; transition:0.15s; }
+        .click-target:active { transform:scale(1.3); opacity:0.7; }
+        .game-menu-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+        .falling-trash { position:absolute; font-size:36px; cursor:pointer; transition:top 0.1s; user-select:none; }
+        .friend-item { display:flex; align-items:center; justify-content:space-between; padding:8px 0; border-bottom:1px solid #e0ecd9; }
+        .friend-item span { font-size:12px; }
+        .friend-list { max-height:100px; overflow-y:auto; margin:10px 0; -webkit-overflow-scrolling:touch; }
+        .tab-bar { display:flex; gap:4px; margin-bottom:8px; flex-wrap:wrap; }
+        .tab-btn { background:white; border:1px solid #cfe5d2; padding:6px 10px; border-radius:20px; font-size:11px; cursor:pointer; font-weight:500; }
+        .tab-btn.active { background:#1b5e3f; color:white; border-color:#1b5e3f; }
+        .friend-chat-item { cursor:pointer; padding:8px; border-radius:12px; background:#f9fdf9; margin-bottom:4px; transition:0.2s; }
+        .friend-chat-item:hover { background:#e2f3e4; }
+    </style>
+</head>
+<body>
+<div class="phone-frame">
+    <div id="loginPage" class="login-page">
+        <div class="login-logo"><i class="fas fa-leaf"></i></div>
+        <div class="login-title">Yeşil İz</div>
+        <div class="login-sub">Sürdürülebilir gelecek için geri dönüşüm</div>
+        <div class="input-group"><i class="fas fa-envelope left-icon"></i><input type="email" id="loginEmail" placeholder="E-posta adresi" autocomplete="email"></div>
+        <div class="input-group">
+            <i class="fas fa-lock left-icon"></i>
+            <input type="password" id="loginPassword" placeholder="Şifre" autocomplete="current-password">
+            <button class="toggle-password" onclick="togglePassword('loginPassword', this)"><i class="fas fa-eye"></i></button>
+        </div>
+        <div class="remember-row"><input type="checkbox" id="rememberMe" checked><label for="rememberMe">Beni Hatırla</label></div>
+        <button class="login-btn" id="doLoginBtn">Giriş Yap</button>
+        <div class="register-link">Hesabın yok mu? <a href="#" id="openRegisterBtn">Kayıt Ol</a></div>
+        <button class="contact-support-btn" id="contactSupportBtn"><i class="fas fa-headset"></i> İletişim & Destek</button>
+    </div>
+    <div id="registerModal" class="register-modal-overlay">
+        <div class="register-modal-card">
+            <h3><i class="fas fa-user-plus"></i> Kayıt Ol</h3>
+            <div class="input-group"><i class="fas fa-envelope left-icon"></i><input type="email" id="regEmail" placeholder="E-posta"></div>
+            <div class="input-group">
+                <i class="fas fa-lock left-icon"></i>
+                <input type="password" id="regPassword" placeholder="Şifre">
+                <button class="toggle-password" onclick="togglePassword('regPassword', this)"><i class="fas fa-eye"></i></button>
+            </div>
+            <div class="input-group">
+                <i class="fas fa-lock left-icon"></i>
+                <input type="password" id="regPasswordConfirm" placeholder="Şifre tekrar">
+                <button class="toggle-password" onclick="togglePassword('regPasswordConfirm', this)"><i class="fas fa-eye"></i></button>
+            </div>
+            <div class="register-actions"><button class="btn-cancel-reg" id="cancelRegisterBtn">İptal</button><button class="btn-register" id="confirmRegisterBtn">Kayıt Ol</button></div>
+        </div>
+    </div>
+    <div id="contactModal" class="contact-modal-overlay"><div class="contact-modal-card"><h3><i class="fas fa-headset"></i> Yardım & Destek</h3><p>destek@yesiliz.gov.tr</p><p>444 0 782</p><button class="close-contact-btn" id="closeContactBtn">Kapat</button></div></div>
+    <div id="appContainer">
+        <div class="status-bar"><span>9:41</span><span><i class="fas fa-signal"></i> <i class="fas fa-wifi"></i> <i class="fas fa-battery-full"></i></span></div>
+        <div class="app-header"><div class="logo-area"><div class="app-title">Yeşil İz</div></div><div class="header-icons"><i class="far fa-bell" id="headerBell"></i><i class="far fa-user-circle" id="headerProfile"></i><i class="fas fa-bars hamburger-menu-icon" id="hamburgerMenuIcon"></i></div></div>
+        <div class="page active" id="pageHome">
+            <div class="green-card"><div class="card-label"><i class="fas fa-leaf"></i> Yeşil İz Puanı</div><div class="card-points" id="cardPoints">0 <small>Puan</small></div><div class="card-id">•••• 4832</div><div class="progress-container"><div class="progress-label"><span>Altın Üyeliğe</span><span id="nextTierPoints">2000 puan</span></div><div class="progress-bar"><div class="progress-fill" id="tierProgress" style="width:0%;"></div></div></div></div>
+            <div class="quick-actions">
+                <div class="action-btn" id="scanWasteBtn"><i class="fas fa-camera"></i><span>Atık Tanı</span></div>
+                <div class="action-btn" id="addWasteBtn"><i class="fas fa-plus-circle"></i><span>Atık Bildir</span></div>
+                <div class="action-btn" id="findPointBtn"><i class="fas fa-map-pin"></i><span>Nokta Bul</span></div>
+                <div class="action-btn" id="challengeBtn"><i class="fas fa-flag"></i><span>Meydan Oku</span></div>
+            </div>
+            <div class="categories-scroll"><div class="category-chip active"><i class="fas fa-recycle"></i> Tümü</div><div class="category-chip"><i class="fas fa-wine-bottle"></i> Cam</div><div class="category-chip"><i class="fas fa-newspaper"></i> Kağıt</div><div class="category-chip"><i class="fas fa-flask"></i> Plastik</div><div class="category-chip"><i class="fas fa-can-food"></i> Metal</div></div>
+            <div class="section-header"><h3><i class="fas fa-map-pin"></i> Yakınındaki Noktalar</h3><a href="#" id="seeAllPoints">Harita →</a></div><div id="pointsContainer"></div>
+            <div class="section-header"><h3><i class="fas fa-trophy"></i> Haftalık Liderler</h3><a href="#" id="seeAllLeaderboard">Tümü →</a></div><div id="leaderboardMini"></div>
+        </div>
+        <div class="page" id="pageAdd"><div style="display:flex; align-items:center; margin-bottom:16px;"><button class="back-btn" id="backAddBtn"><i class="fas fa-arrow-left"></i></button><h3>Atık Tanı / Miktarlı</h3></div><div class="point-card" style="flex-direction:column; text-align:center;"><div style="background:#e0f2e1; width:80px; height:80px; border-radius:24px; margin:8px auto;"><i class="fas fa-camera" style="font-size:36px; color:#1b5e3f;"></i></div><h4>Kamerayı Atığa Tut</h4><button class="action-btn" style="width:100%;" id="simulateScanBtn"><i class="fas fa-microchip"></i> Simüle Et</button></div><div style="margin-top:20px;"><h4>Manuel Miktarlı Bildirim</h4><select id="wasteType" style="width:100%; padding:10px; border-radius:16px; margin:10px 0;"><option>🥤 Plastik</option><option>📦 Kağıt</option><option>🍾 Cam</option><option>🥫 Metal</option></select><input type="number" id="wasteAmount" value="1" step="0.1" style="width:100%; padding:10px; margin-bottom:10px; border-radius:16px;"><button class="action-btn" style="background:#1b5e3f; color:white;" id="submitWasteBtn">Puan Kazan (kg x 15)</button></div></div>
+        <div class="page" id="pageMap"><div style="display:flex; align-items:center; margin-bottom:10px;"><button class="back-btn" id="backMapBtn"><i class="fas fa-arrow-left"></i></button><h3>Toplama Noktaları</h3></div><div class="map-wrapper"><div id="map"></div></div><div class="map-controls"><button class="map-btn" id="locateBtn"><i class="fas fa-location-dot"></i> Konum</button><div class="city-select-wrapper"><select id="citySelect"></select></div><button class="map-btn" id="refreshMapBtn"><i class="fas fa-sync-alt"></i></button></div><div id="allPointsContainer"></div></div>
+        <div class="page" id="pageMissions"><div style="display:flex; align-items:center; margin-bottom:14px;"><button class="back-btn" id="backMissionsBtn"><i class="fas fa-arrow-left"></i></button><h3>Çevre Görevleri</h3></div><div id="missionsContainer"></div></div>
+        <div class="page" id="pageRewards"><div style="display:flex; align-items:center; margin-bottom:14px;"><button class="back-btn" id="backRewardsBtn"><i class="fas fa-arrow-left"></i></button><h3>Ödül Mağazası</h3></div><div id="rewardsContainer"></div></div>
+        <div class="page" id="pageLeaderboard"><div style="display:flex; align-items:center; margin-bottom:14px;"><button class="back-btn" id="backLeaderBtn"><i class="fas fa-arrow-left"></i></button><h3>Tüm Kullanıcılar</h3></div><div id="fullLeaderboard"></div></div>
+        <div class="page" id="pageGame">
+            <div style="display:flex; align-items:center; margin-bottom:10px;"><button class="back-btn" id="backGameBtn"><i class="fas fa-arrow-left"></i></button><h3>🎮 Oyun Merkezi</h3></div>
+            <div class="tab-bar"><button class="tab-btn active" data-tab="games">Oyunlar</button><button class="tab-btn" data-tab="friends">Arkadaşlar</button><button class="tab-btn" data-tab="chat">Sohbet</button></div>
+            <div id="tabGames"><div class="game-menu-grid" id="gameMenuGrid">
+                <div class="game-card" data-game="sorting"><div class="card-icon"><span class="emoji">♻️</span></div><div class="card-content"><div class="card-title">Atık Ayırma</div><div class="card-subtitle">Doğru kutuya at</div></div></div>
+                <div class="game-card" data-game="word"><div class="card-icon"><span class="emoji">🔤</span></div><div class="card-content"><div class="card-title">Kelime Bul</div><div class="card-subtitle">Harfleri sırala</div></div></div>
+                <div class="game-card" data-game="match"><div class="card-icon"><span class="emoji">🧩</span></div><div class="card-content"><div class="card-title">Eşleştirme</div><div class="card-subtitle">Kartları eşle</div></div></div>
+                <div class="game-card" data-game="click"><div class="card-icon"><span class="emoji">👆</span></div><div class="card-content"><div class="card-title">Hızlı Topla</div><div class="card-subtitle">Atıkları yakala</div></div></div>
+                <div class="game-card" data-game="quiz"><div class="card-icon"><span class="emoji">🧠</span></div><div class="card-content"><div class="card-title">Bilgi Testi</div><div class="card-subtitle">Kendini sına</div></div></div>
+                <div class="game-card" data-game="clean"><div class="card-icon"><span class="emoji">🧹</span></div><div class="card-content"><div class="card-title">Sokak Temizle</div><div class="card-subtitle">Düşen çöpleri yakala</div></div></div>
+                <div class="game-card" data-game="reflex"><div class="card-icon"><span class="emoji">🍃</span></div><div class="card-content"><div class="card-title">Refleks Testi</div><div class="card-subtitle">Yaprakları yakala</div></div></div>
+                <div class="game-card" data-game="truefalse"><div class="card-icon"><span class="emoji">✅</span></div><div class="card-content"><div class="card-title">Doğru/Yanlış</div><div class="card-subtitle">Karar ver</div></div></div>
+                <div class="game-card" data-game="memory"><div class="card-icon"><span class="emoji">🧠</span></div><div class="card-content"><div class="card-title">Hafıza Oyunu</div><div class="card-subtitle">Aynı çiftleri bul</div></div></div>
+                <div class="game-card" data-game="sort"><div class="card-icon"><span class="emoji">📋</span></div><div class="card-content"><div class="card-title">Hızlı Sırala</div><div class="card-subtitle">Geri dönüşebilir mi?</div></div></div>
+            </div></div>
+            <div id="tabFriends" style="display:none;"><div style="margin-bottom:8px;font-weight:600;">Arkadaşlarım</div><div class="friend-list" id="friendList"></div><button class="action-btn" id="addFriendBtn" style="width:100%;"><i class="fas fa-user-plus"></i> Arkadaş Ekle</button></div>
+            <div id="tabChat" style="display:none;"><div style="margin-bottom:8px;font-weight:600;" id="chatFriendTitle">Arkadaş Seç</div><div class="chat-area"><div class="chat-messages" id="friendChatMessages"></div><div class="chat-input-area"><input type="text" class="chat-input" id="friendChatInput" placeholder="Mesaj yaz..." maxlength="100"><button class="chat-send" id="friendChatSend"><i class="fas fa-paper-plane"></i></button></div></div></div>
+        </div>
+        <div class="page" id="pageGamePlay">
+            <div style="display:flex; align-items:center; margin-bottom:10px;"><button class="back-btn" id="backGamePlayBtn"><i class="fas fa-arrow-left"></i></button><h3 id="gameTitle">Oyun</h3></div>
+            <div class="game-area"><div class="game-canvas" id="gameCanvas"></div></div>
+            <div class="game-info"><span class="game-score" id="gameScoreSpan">Puan: 0</span><span class="game-timer" id="gameTimer">⏳ --</span><button class="action-btn" id="startGameBtn" style="padding:6px 12px; font-size:11px;">Başla</button></div>
+            <div class="chat-area" id="gameChatArea" style="display:none;"><div class="chat-messages" id="gameChatMessages"></div><div class="chat-input-area"><input type="text" class="chat-input" id="gameChatInput" placeholder="Arkadaşınla konuş..." maxlength="100"><button class="chat-send" id="gameChatSend"><i class="fas fa-paper-plane"></i></button></div></div>
+        </div>
+        <div class="page" id="pageProfile">
+            <div class="profile-header"><div class="avatar" id="profileAvatar"><div class="avatar-overlay"><i class="fas fa-camera"></i></div></div><div><h2 id="profileName">-</h2><p><i class="fas fa-leaf"></i> Gümüş Üye · <span id="profilePointsSpan">0</span> Puan</p></div></div>
+            <div class="stats-grid"><div class="stat-box"><i class="fas fa-weight-scale"></i><div class="stat-value" id="profileWaste">0</div><div>kg Atık</div></div><div class="stat-box"><i class="fas fa-cloud"></i><div class="stat-value" id="profileCO2">0</div><div>kg CO₂</div></div><div class="stat-box"><i class="fas fa-tree"></i><div class="stat-value">0</div><div>Fidan</div></div></div>
+            <div style="background:white; border-radius:20px; padding:14px;"><h4>Rozetler 🌟</h4><div style="display:flex; gap:6px; margin-top:8px;"><span class="category-chip" style="background:#e0f2e1;"><i class="fas fa-seedling"></i> Başlangıç</span></div></div>
+        </div>
+        <div class="bottom-nav">
+            <div class="nav-item active" data-page="home"><i class="fas fa-home"></i><span>Keşfet</span></div>
+            <div class="nav-item" data-page="add"><i class="fas fa-camera"></i><span>Tanı</span></div>
+            <div class="nav-item" data-page="rewards"><i class="fas fa-gift"></i><span>Ödüller</span></div>
+            <div class="nav-item" data-page="leaderboard"><i class="fas fa-trophy"></i><span>Liderler</span></div>
+            <div class="nav-item" data-page="game"><i class="fas fa-gamepad"></i><span>Oyun</span></div>
+            <div class="nav-item" data-page="profile"><i class="fas fa-user"></i><span>Profil</span></div>
+        </div>
+        <div class="ai-fab" id="aiFab"><i class="fas fa-robot"></i></div>
+        <div class="ai-modal" id="aiModal">
+            <div class="ai-header"><div class="ai-avatar"><i class="fas fa-leaf"></i></div><h3>Yeşil Asistan</h3><button class="ai-close" id="aiClose"><i class="fas fa-times"></i></button></div>
+            <div class="ai-messages" id="aiMessages"><div class="message ai"><div class="message-bubble">Merhaba! Geri dönüşüm hakkında sorularını alabilirim.</div></div></div>
+            <div class="ai-suggestions"><div class="suggestion-chip" data-msg="Plastik şişe kaç puan?">💧 Plastik puanı</div><div class="suggestion-chip" data-msg="En yakın geri dönüşüm noktası nerede?">📍 Nokta bul</div><div class="suggestion-chip" data-msg="Altın üyeliğe ne kadar kaldı?">🏆 Altın üyelik</div></div>
+            <div class="ai-input-area"><input type="text" class="ai-input" id="aiInput" placeholder="Mesaj yaz..."><button class="ai-send" id="aiSend"><i class="fas fa-paper-plane"></i></button></div>
+        </div>
+    </div>
+    <div id="reportModal" class="report-modal-overlay">
+        <div class="report-modal-card"><h3>Atık Türünü Seç</h3><div class="waste-type-grid">
+            <div class="waste-type-card" data-type="Plastik"><span class="emoji">🥤</span><span class="label">Plastik</span></div>
+            <div class="waste-type-card" data-type="Cam"><span class="emoji">🍾</span><span class="label">Cam</span></div>
+            <div class="waste-type-card" data-type="Kağıt"><span class="emoji">📦</span><span class="label">Kağıt</span></div>
+            <div class="waste-type-card" data-type="Metal"><span class="emoji">🥫</span><span class="label">Metal</span></div>
+        </div>
+        <div class="photo-upload-area"><label class="photo-upload-btn" for="wastePhotoInput"><i class="fas fa-camera"></i> Fotoğraf Ekle</label><input type="file" id="wastePhotoInput" accept="image/*" style="display:none;"><img id="wastePhotoPreview" class="photo-preview"></div>
+        <button class="btn-submit" id="submitReportBtn">Bildir (+10 Puan)</button><button class="btn-cancel" id="cancelReportBtn">İptal</button></div>
+    </div>
+    <div id="friendModal" class="friend-modal-overlay"><div class="friend-modal-card"><h3>👥 Arkadaş Ekle</h3><select id="friendSelect" style="width:100%; padding:10px; border-radius:16px; margin:10px 0;"></select><button class="btn-submit" id="confirmAddFriendBtn">Ekle</button><button class="btn-cancel" id="cancelFriendBtn">İptal</button></div></div>
+    <input type="file" id="avatarFileInput" accept="image/*" style="display:none;">
+    <div class="drawer-overlay" id="drawerOverlay"></div>
+    <div class="drawer-panel" id="drawerPanel">
+        <div class="drawer-header"><h3 id="drawerTitle">Hesabım</h3><button class="drawer-close" id="drawerClose"><i class="fas fa-times"></i></button></div>
+        <div class="drawer-menu" id="drawerMenu">
+            <div class="drawer-item" data-action="changeName"><i class="fas fa-user-edit"></i> Kullanıcı İsmi Değiştir</div>
+            <div class="drawer-item" data-action="changeEmail"><i class="fas fa-envelope"></i> E-posta Değiştir</div>
+            <div class="drawer-item" data-action="changePassword"><i class="fas fa-lock"></i> Şifre Değiştir</div>
+            <div class="drawer-item" data-action="notifications"><i class="fas fa-bell"></i> Bildirim Ayarları</div>
+            <div class="drawer-item" data-action="privacy"><i class="fas fa-shield-alt"></i> Gizlilik ve Güvenlik</div>
+            <div class="drawer-item" data-action="language"><i class="fas fa-language"></i> Dil Seçenekleri</div>
+            <div class="drawer-item" data-action="stats"><i class="fas fa-chart-bar"></i> İstatistiklerim</div>
+            <div class="drawer-item" data-action="badges"><i class="fas fa-medal"></i> Sertifikalarım / Rozetler</div>
+            <div class="drawer-item" data-action="about"><i class="fas fa-info-circle"></i> Uygulama Hakkında</div>
+            <div class="drawer-item" data-action="invite"><i class="fas fa-user-friends"></i> Arkadaşını Davet Et</div>
+            <div class="drawer-item" data-action="help"><i class="fas fa-question-circle"></i> Yardım</div>
+            <div class="drawer-item logout" data-action="logout"><i class="fas fa-sign-out-alt"></i> Çıkış Yap</div>
+        </div>
+        <div class="drawer-content" id="drawerContent"></div>
+        <div class="drawer-form" id="drawerForm">
+            <input type="text" id="drawerFormInput1" placeholder="Yeni değer">
+            <input type="text" id="drawerFormInput2" placeholder="Tekrar girin" style="display:none;">
+            <div class="form-buttons"><button class="cancel-btn" id="drawerFormCancel">İptal</button><button class="save-btn" id="drawerFormSave">Kaydet</button></div>
+        </div>
+    </div>
+</div>
+<div class="toast-message" id="toast"></div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+function togglePassword(inputId, btn) {
+    const input = document.getElementById(inputId);
+    if (!input) return;
+    if (input.type === 'password') {
+        input.type = 'text';
+        btn.innerHTML = '<i class="fas fa-eye-slash"></i>';
+    } else {
+        input.type = 'password';
+        btn.innerHTML = '<i class="fas fa-eye"></i>';
+    }
+}
+
+function validatePassword(pw) {
+    if (pw.length < 8) return 'Şifre en az 8 karakter olmalıdır.';
+    if (!/[A-Z]/.test(pw)) return 'En az 1 büyük harf gerekli.';
+    if (!/[a-z]/.test(pw)) return 'En az 1 küçük harf gerekli.';
+    if (!/[0-9]/.test(pw)) return 'En az 1 rakam gerekli.';
+    if (!/[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/.test(pw)) return 'En az 1 sembol gerekli (!, @, #, $...).';
+    return null;
+}
+
+(function() {
+    let users = [], currentUser = null;
+    const STORAGE_KEY = 'yesiliz_final';
+    const SPECIAL_EMAIL = "beratoficial6300@gmail.com";
+    const DEFAULT_PASS = "Abc123!.";
+    const REMEMBER_KEY = 'yesiliz_remember';
+    let selectedWasteType = null, wastePhotoData = null;
+    let friends = {};
+    const FRIENDS_KEY = 'yesiliz_friends_final';
+    const FRIEND_CHAT_KEY = 'yesiliz_friend_chat_final';
+
+    function loadUsers() { let stored = localStorage.getItem(STORAGE_KEY); if(stored) { try { users = JSON.parse(stored); } catch(e) { users = []; } } if(!users.find(u => u.email === SPECIAL_EMAIL)) { users.push({ email:SPECIAL_EMAIL, password:DEFAULT_PASS, displayName:"Berat", points:2450, totalWaste:48, totalCO2:36, avatarType:"icon", avatarValue:"user-astronaut", customPhoto:null }); } saveUsers(); }
+    function saveUsers() { localStorage.setItem(STORAGE_KEY, JSON.stringify(users)); }
+    function findUserByEmail(email) { return users.find(u => u.email === email); }
+    function addUser(email, password, displayName) { if(findUserByEmail(email)) return false; users.push({ email, password, displayName, points:0, totalWaste:0, totalCO2:0, avatarType:"icon", avatarValue:"user-astronaut", customPhoto:null }); saveUsers(); return true; }
+    function updateUserStats(email, dp, dw, dc) { const u = findUserByEmail(email); if(u) { u.points = Math.max(0, u.points+dp); u.totalWaste = Math.max(0, u.totalWaste+dw); u.totalCO2 = Math.max(0, u.totalCO2+dc); saveUsers(); if(currentUser?.email===email) { currentUser.points=u.points; currentUser.totalWaste=u.totalWaste; currentUser.totalCO2=u.totalCO2; refreshUI(); } refreshLeaderboards(); } }
+    function updateUserProfile(email, name) { const u = findUserByEmail(email); if(u) { u.displayName=name; saveUsers(); if(currentUser?.email===email) { currentUser.displayName=name; refreshUI(); } } }
+    function updateUserEmail(email, newEmail) { if(findUserByEmail(newEmail)) return false; const u=findUserByEmail(email); if(u) { u.email=newEmail; saveUsers(); return true; } }
+    function updateUserPassword(email, newPass) { const u=findUserByEmail(email); if(u) { u.password=newPass; saveUsers(); return true; } }
+    function updateUserAvatar(email, dataUrl) { const u=findUserByEmail(email); if(u) { u.avatarType='photo'; u.customPhoto=dataUrl; saveUsers(); if(currentUser?.email===email) { currentUser.avatarType='photo'; currentUser.customPhoto=dataUrl; refreshUI(); } } }
+    function refreshUI() {
+        if(!currentUser) return;
+        document.getElementById('cardPoints').innerHTML = currentUser.points.toLocaleString() + ' <small>Puan</small>';
+        document.getElementById('tierProgress').style.width = Math.min((currentUser.points/2000)*100,100)+'%';
+        document.getElementById('nextTierPoints').innerHTML = Math.max(0,2000-currentUser.points) ? Math.max(0,2000-currentUser.points)+' puan' : 'Altın üye!';
+        document.getElementById('profilePointsSpan').innerText = currentUser.points;
+        document.getElementById('profileName').innerText = currentUser.displayName||'Kullanıcı';
+        document.getElementById('profileWaste').innerText = (currentUser.totalWaste||0).toFixed(1);
+        document.getElementById('profileCO2').innerText = Math.floor(currentUser.totalCO2||0);
+        const av = document.getElementById('profileAvatar'); av.innerHTML = '';
+        if(currentUser.avatarType==='photo' && currentUser.customPhoto) {
+            av.innerHTML = `<img src="${currentUser.customPhoto}" alt="Avatar">`;
+        } else {
+            av.innerHTML = `<i class="fas fa-${currentUser.avatarValue||'user-astronaut'}"></i>`;
+        }
+        av.innerHTML += '<div class="avatar-overlay"><i class="fas fa-camera"></i></div>';
+    }
+    function refreshLeaderboards() {
+        const sorted = [...users].sort((a,b)=>b.points-a.points);
+        document.getElementById('leaderboardMini').innerHTML = sorted.slice(0,3).map((u,i)=>`<div class="leaderboard-item"><span class="rank">#${i+1}</span><div class="user-info"><i class="fas fa-user-circle"></i>${u.displayName}</div><span class="user-points">${u.points} P</span></div>`).join('')||'<p>Henüz veri yok</p>';
+        document.getElementById('fullLeaderboard').innerHTML = sorted.map((u,i)=>`<div class="leaderboard-item"><span class="rank">#${i+1}</span><div class="user-info">${u.displayName}</div><span class="user-points">${u.points} P</span></div>`).join('')||'<p>Henüz kullanıcı yok</p>';
+    }
+    function showToast(msg,d=2000){const t=document.getElementById('toast');t.textContent=msg;t.style.opacity='1';clearTimeout(t._t);t._t=setTimeout(()=>t.style.opacity='0',d);}
+    window.showToast=showToast;
+
+    function loadRememberedLogin() {
+        try {
+            const data = JSON.parse(localStorage.getItem(REMEMBER_KEY));
+            if (data && data.email && data.password) {
+                document.getElementById('loginEmail').value = data.email;
+                document.getElementById('loginPassword').value = data.password;
+                document.getElementById('rememberMe').checked = true;
+                autoLogin(data.email, data.password);
+            }
+        } catch(e) {}
+    }
+
+    function autoLogin(email, password) {
+        const user = findUserByEmail(email);
+        if (user && user.password === password) {
+            currentUser = user;
+            document.getElementById('loginPage').style.display = 'none';
+            document.getElementById('appContainer').style.display = 'flex';
+            refreshUI();
+            refreshLeaderboards();
+            loadFriends();
+            showAI();
+            setTimeout(initMap, 200);
+        }
+    }
+
+    function fillRememberedFields() {
+        try {
+            const data = JSON.parse(localStorage.getItem(REMEMBER_KEY));
+            if (data && data.email) {
+                document.getElementById('loginEmail').value = data.email;
+                document.getElementById('loginPassword').value = data.password;
+                document.getElementById('rememberMe').checked = true;
+            }
+        } catch(e) {}
+    }
+
+    function loadFriends() { try { friends = JSON.parse(localStorage.getItem(FRIENDS_KEY)) || {}; } catch(e) { friends = {}; } }
+    function saveFriends() { localStorage.setItem(FRIENDS_KEY, JSON.stringify(friends)); }
+    function getFriendsList() { return currentUser ? (friends[currentUser.email] || []) : []; }
+    function addFriend(friendEmail) {
+        if (!currentUser || friendEmail === currentUser.email) return false;
+        if (!friends[currentUser.email]) friends[currentUser.email] = [];
+        if (friends[currentUser.email].includes(friendEmail)) return false;
+        friends[currentUser.email].push(friendEmail);
+        if (!friends[friendEmail]) friends[friendEmail] = [];
+        if (!friends[friendEmail].includes(currentUser.email)) friends[friendEmail].push(currentUser.email);
+        saveFriends();
+        return true;
+    }
+    function removeFriend(friendEmail) {
+        if (!currentUser) return;
+        friends[currentUser.email] = (friends[currentUser.email]||[]).filter(e => e !== friendEmail);
+        if (friends[friendEmail]) friends[friendEmail] = friends[friendEmail].filter(e => e !== currentUser.email);
+        saveFriends();
+    }
+
+    const iller=[...Array(81)].map((_,i)=>["Adana","Adıyaman","Afyonkarahisar","Ağrı","Aksaray","Amasya","Ankara","Antalya","Ardahan","Artvin","Aydın","Balıkesir","Bartın","Batman","Bayburt","Bilecik","Bingöl","Bitlis","Bolu","Burdur","Bursa","Çanakkale","Çankırı","Çorum","Denizli","Diyarbakır","Düzce","Edirne","Elazığ","Erzincan","Erzurum","Eskişehir","Gaziantep","Giresun","Gümüşhane","Hakkari","Hatay","Iğdır","Isparta","İstanbul","İzmir","Kahramanmaraş","Karabük","Karaman","Kars","Kastamonu","Kayseri","Kilis","Kırıkkale","Kırklareli","Kırşehir","Kocaeli","Konya","Kütahya","Malatya","Manisa","Mardin","Mersin","Muğla","Muş","Nevşehir","Niğde","Ordu","Osmaniye","Rize","Sakarya","Samsun","Şanlıurfa","Siirt","Sinop","Sivas","Şırnak","Tekirdağ","Tokat","Trabzon","Tunceli","Uşak","Van","Yalova","Yozgat","Zonguldak"][i]);
+    const coords={Adana:[37,35.32],Adıyaman:[37.76,38.28],Afyonkarahisar:[38.75,30.56],Ağrı:[39.72,43.05],Aksaray:[38.37,34.04],Amasya:[40.65,35.84],Ankara:[39.93,32.86],Antalya:[36.9,30.71],Ardahan:[41.11,42.7],Artvin:[41.18,41.82],Aydın:[37.84,27.85],Balıkesir:[39.65,27.88],Bartın:[41.63,32.34],Batman:[37.88,41.14],Bayburt:[40.26,40.22],Bilecik:[40.15,29.98],Bingöl:[38.89,40.5],Bitlis:[38.39,42.12],Bolu:[40.74,31.61],Burdur:[37.72,30.29],Bursa:[40.19,29.06],Çanakkale:[40.16,26.41],Çankırı:[40.6,33.61],Çorum:[40.55,34.95],Denizli:[37.78,29.09],Diyarbakır:[37.91,40.23],Düzce:[40.84,31.16],Edirne:[41.68,26.56],Elazığ:[38.68,39.23],Erzincan:[39.75,39.5],Erzurum:[39.91,41.27],Eskişehir:[39.78,30.52],Gaziantep:[37.07,37.38],Giresun:[40.91,38.39],Gümüşhane:[40.46,39.48],Hakkari:[37.57,43.74],Hatay:[36.2,36.16],Iğdır:[39.92,44.05],Isparta:[37.76,30.56],İstanbul:[41.01,28.98],İzmir:[38.42,27.14],Kahramanmaraş:[37.59,36.94],Karabük:[41.21,32.63],Karaman:[37.18,33.23],Kars:[40.62,43.1],Kastamonu:[41.39,33.78],Kayseri:[38.73,35.48],Kilis:[36.72,37.12],Kırıkkale:[39.85,33.52],Kırklareli:[41.73,27.22],Kırşehir:[39.14,34.17],Kocaeli:[40.77,29.94],Konya:[37.87,32.48],Kütahya:[39.42,29.98],Malatya:[38.36,38.31],Manisa:[38.62,27.43],Mardin:[37.31,40.74],Mersin:[36.8,34.63],Muğla:[37.22,28.36],Muş:[38.74,41.51],Nevşehir:[38.63,34.71],Niğde:[37.97,34.68],Ordu:[40.98,37.88],Osmaniye:[37.07,36.26],Rize:[41.02,40.52],Sakarya:[40.77,30.39],Samsun:[41.29,36.33],Şanlıurfa:[37.16,38.8],Siirt:[37.93,41.95],Sinop:[42.02,35.15],Sivas:[39.75,37.02],Şırnak:[37.51,42.45],Tekirdağ:[40.98,27.52],Tokat:[40.31,36.55],Trabzon:[41.01,39.72],Tunceli:[39.11,39.54],Uşak:[38.68,29.41],Van:[38.49,43.38],Yalova:[40.66,29.28],Yozgat:[39.82,34.81],Zonguldak:[41.46,31.8]};
+    const getCoord=il=>coords[il]||[39,35];
+    const getPointsForCity=city=>{const b=getCoord(city);return[[0.005,-0.003],[-0.004,0.004],[0.003,0.005]].map((o,i)=>({name:`${city} ${["Belediyesi","Parkı","Noktası"][i]}`,address:`${city} Merkez`,distance:`${(Math.random()*2+0.3).toFixed(1)} km`,lat:b[0]+o[0],lng:b[1]+o[1]}));};
+    let currentCity="İstanbul",allPoints=getPointsForCity(currentCity);
+    let map,markers=[],userMarker=null;window.map=null;
+
+    function renderPoints(cid,lim=2){const c=document.getElementById(cid);if(!c)return;const items=lim?allPoints.slice(0,lim):allPoints;c.innerHTML=items.map(p=>`<div class="point-card" data-lat="${p.lat}" data-lng="${p.lng}"><div class="card-icon"><i class="fas fa-recycle"></i></div><div class="card-content"><div class="card-title">${p.name}</div><div class="card-subtitle">${p.address}</div><div class="card-meta">${p.distance}</div></div></div>`).join('');c.querySelectorAll('.point-card').forEach(card=>card.addEventListener('click',()=>{const lat=+card.dataset.lat,lng=+card.dataset.lng;if(window.map&&!isNaN(lat)){window.map.setView([lat,lng],15);switchPage('map');}}));}
+    function loadMapPoints(){if(!window.map)return;markers.forEach(m=>window.map.removeLayer(m));markers=[];allPoints.forEach(p=>{let m=L.marker([p.lat,p.lng]).addTo(window.map);m.bindPopup(`<b>${p.name}</b><br>${p.address}`);markers.push(m);});}
+    function initMap(){if(window.map){window.map.invalidateSize();loadMapPoints();return;}try{window.map=L.map('map').setView(getCoord(currentCity),13);L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',{maxZoom:19}).addTo(window.map);loadMapPoints();}catch(e){}}
+    const pages={home:'pageHome',add:'pageAdd',map:'pageMap',missions:'pageMissions',rewards:'pageRewards',leaderboard:'pageLeaderboard',game:'pageGame',gameplay:'pageGamePlay',profile:'pageProfile'};
+    function switchPage(id){Object.values(pages).forEach(p=>document.getElementById(p).classList.remove('active'));document.getElementById(pages[id]).classList.add('active');document.querySelectorAll('.nav-item').forEach(n=>{n.classList.remove('active');if(n.dataset.page===id||(id==='gameplay'&&n.dataset.page==='game'))n.classList.add('active');});document.getElementById('hamburgerMenuIcon').classList.toggle('visible',id==='profile');if(id==='map')setTimeout(()=>{initMap();if(window.map)window.map.invalidateSize();},100);if(id==='game'){renderFriendList();renderFriendChat();}}
+
+    document.querySelectorAll('.nav-item').forEach(n=>n.addEventListener('click',()=>switchPage(n.dataset.page)));
+    document.getElementById('headerProfile').addEventListener('click',()=>switchPage('profile'));
+    document.getElementById('seeAllPoints').addEventListener('click',(e)=>{e.preventDefault();switchPage('map');});
+    document.getElementById('seeAllLeaderboard').addEventListener('click',(e)=>{e.preventDefault();switchPage('leaderboard');});
+    document.getElementById('scanWasteBtn').addEventListener('click',()=>switchPage('add'));
+    document.getElementById('findPointBtn').addEventListener('click',()=>switchPage('map'));
+    document.getElementById('challengeBtn').addEventListener('click',()=>switchPage('missions'));
+    document.getElementById('simulateScanBtn').addEventListener('click',()=>{showToast('📸 PET şişe tespit edildi');document.getElementById('wasteType').value='🥤 Plastik';});
+    document.getElementById('submitWasteBtn').addEventListener('click',()=>{if(!currentUser)return;let kg=+document.getElementById('wasteAmount').value;if(isNaN(kg)||kg<=0)return;updateUserStats(currentUser.email,Math.floor(kg*15),kg,kg*0.8);showToast(`✅ ${kg} kg +${Math.floor(kg*15)} puan`);});
+    document.querySelectorAll('.back-btn').forEach(b=>b.addEventListener('click',()=>switchPage('home')));
+    document.getElementById('backGamePlayBtn').addEventListener('click',()=>switchPage('game'));
+
+    const reportModal=document.getElementById('reportModal');const wastePhotoInput=document.getElementById('wastePhotoInput');const wastePhotoPreview=document.getElementById('wastePhotoPreview');
+    document.getElementById('addWasteBtn').addEventListener('click',()=>{selectedWasteType=null;wastePhotoData=null;wastePhotoPreview.style.display='none';wastePhotoInput.value='';document.querySelectorAll('.waste-type-card').forEach(c=>c.classList.remove('selected'));reportModal.classList.add('active');});
+    document.querySelectorAll('.waste-type-card').forEach(card=>card.addEventListener('click',()=>{document.querySelectorAll('.waste-type-card').forEach(c=>c.classList.remove('selected'));card.classList.add('selected');selectedWasteType=card.dataset.type;}));
+    wastePhotoInput.addEventListener('change',(e)=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=ev=>{wastePhotoData=ev.target.result;wastePhotoPreview.src=wastePhotoData;wastePhotoPreview.style.display='block';};r.readAsDataURL(f);});
+    document.getElementById('cancelReportBtn').addEventListener('click',()=>{reportModal.classList.remove('active');selectedWasteType=null;wastePhotoData=null;wastePhotoPreview.style.display='none';});
+    document.getElementById('submitReportBtn').addEventListener('click',()=>{if(!selectedWasteType){showToast('Lütfen bir atık türü seçin');return;}if(currentUser){updateUserStats(currentUser.email,10,0.5,0.4);showToast(`♻️ ${selectedWasteType} bildirildi +10 puan`);}reportModal.classList.remove('active');selectedWasteType=null;wastePhotoData=null;wastePhotoPreview.style.display='none';});
+
+    document.getElementById('missionsContainer').innerHTML=[{t:'5 kg Plastik',r:'100 Puan',p:60,i:'flask'},{t:'3 kg Cam',r:'75 Puan',p:30,i:'wine-bottle'},{t:'10 kg Kağıt',r:'150 Puan',p:80,i:'newspaper'}].map(m=>`<div class="mission-card"><div class="card-icon"><i class="fas fa-${m.i}"></i></div><div class="card-content"><div class="card-title">${m.t}</div><div class="card-subtitle">Ödül: ${m.r}</div><div class="progress-bar"><div class="progress-fill" style="width:${m.p}%;background:#1b5e3f;height:4px;"></div></div></div></div>`).join('');
+
+    const rewardsList=[{n:'Fidan Dikimi',c:250,emoji:'🌳'},{n:'Puzzle',c:300,emoji:'🧩'},{n:'Bez Çanta',c:400,emoji:'🛍️'},{n:'Sinema Bileti',c:500,emoji:'🎟️'},{n:'Kitap Seti',c:600,emoji:'📚'},{n:'Su Matarası',c:800,emoji:'🧴'},{n:'Kablosuz Kulaklık',c:1200,emoji:'🎧'}];
+    function renderRewards(){const c=document.getElementById('rewardsContainer');const sorted=[...rewardsList].sort((a,b)=>a.c-b.c);c.innerHTML=sorted.map(r=>`<div class="reward-card"><div class="card-icon"><span class="emoji">${r.emoji}</span></div><div class="card-content"><div class="card-title">${r.n}</div><div class="card-subtitle">${r.c} Puan</div></div><button data-cost="${r.c}" data-name="${r.n}">Al</button></div>`).join('');c.querySelectorAll('button').forEach(b=>b.addEventListener('click',(e)=>{e.stopPropagation();const cost=+b.dataset.cost;if(currentUser?.points>=cost){updateUserStats(currentUser.email,-cost,0,0);showToast(`🎁 ${b.dataset.name} alındı!`);renderRewards();}else showToast('⚠️ Yetersiz puan');}));}
+    renderRewards();
+
+    // AI
+    const aiFab=document.getElementById('aiFab'),aiModal=document.getElementById('aiModal'),aiCloseBtn=document.getElementById('aiClose'),aiMessages=document.getElementById('aiMessages'),aiInput=document.getElementById('aiInput'),aiSend=document.getElementById('aiSend');
+    function openAI(){aiModal.classList.add('active');aiFab.style.display='none';}
+    function closeAI(){aiModal.classList.remove('active');aiFab.style.display='flex';}
+    aiFab.addEventListener('click',openAI);aiCloseBtn.addEventListener('click',closeAI);
+    function addMsg(t,s){const d=document.createElement('div');d.className=`message ${s}`;d.innerHTML=`<div class="message-bubble">${t}</div>`;aiMessages.appendChild(d);aiMessages.scrollTop=aiMessages.scrollHeight;}
+    function processAI(msg){addMsg(msg,'user');let reply='';if(msg.includes('puan'))reply=currentUser?`Şu an ${currentUser.points} puanın var.`:'Giriş yapmalısınız.';else if(msg.includes('nokta')||msg.includes('nerede'))reply=`${currentCity}: ${allPoints[0]?.name||'Belediye'}`;else if(msg.includes('altın'))reply=currentUser?`Altın üyeliğe ${Math.max(0,2000-currentUser.points)} puan kaldı.`:'Giriş yapın.';else reply='Yardımcı olabilirim 🌱';setTimeout(()=>addMsg(reply,'ai'),300);}
+    aiSend.addEventListener('click',()=>{const t=aiInput.value.trim();if(t){aiInput.value='';processAI(t);}});
+    aiInput.addEventListener('keypress',e=>{if(e.key==='Enter')aiSend.click();});
+    document.querySelectorAll('.suggestion-chip').forEach(c=>c.addEventListener('click',()=>processAI(c.dataset.msg)));
+    function showAI() { aiFab.style.display = 'flex'; }
+    function hideAI() { aiFab.style.display = 'none'; aiModal.classList.remove('active'); }
+
+    // Drawer
+    const drawerOverlay=document.getElementById('drawerOverlay'),drawerPanel=document.getElementById('drawerPanel'),drawerForm=document.getElementById('drawerForm');
+    const drawerContent = document.getElementById('drawerContent');
+    const drawerMenu = document.getElementById('drawerMenu');
+    const drawerTitle = document.getElementById('drawerTitle');
+    let currentAction=null;
+
+    function showDrawerContent(title, html) {
+        drawerMenu.style.display = 'none';
+        drawerForm.classList.remove('active');
+        drawerContent.innerHTML = `<div class="drawer-back" id="drawerBack"><i class="fas fa-arrow-left"></i> Geri</div>${html}`;
+        drawerContent.classList.add('active');
+        drawerTitle.textContent = title;
+        document.getElementById('drawerBack').addEventListener('click', () => {
+            drawerContent.classList.remove('active');
+            drawerMenu.style.display = 'flex';
+            drawerTitle.textContent = 'Hesabım';
+        });
+    }
+
+    document.getElementById('hamburgerMenuIcon').addEventListener('click',()=>{drawerOverlay.classList.add('active');drawerPanel.classList.add('active');});
+    document.getElementById('drawerClose').addEventListener('click',()=>{drawerOverlay.classList.remove('active');drawerPanel.classList.remove('active');});
+    drawerOverlay.addEventListener('click',()=>{drawerOverlay.classList.remove('active');drawerPanel.classList.remove('active');});
+
+    document.querySelectorAll('.drawer-item[data-action]').forEach(item=>item.addEventListener('click',()=>{
+        const act=item.dataset.action;
+        if(act==='logout'){
+            currentUser=null;hideAI();drawerOverlay.classList.remove('active');drawerPanel.classList.remove('active');
+            document.getElementById('loginPage').style.display='flex';document.getElementById('appContainer').style.display='none';
+            fillRememberedFields();
+            return;
+        }
+        if(act==='help'){document.getElementById('contactModal').classList.add('active');return;}
+        if(act==='changeName'||act==='changeEmail'||act==='changePassword'){
+            drawerMenu.style.display='none';drawerContent.classList.remove('active');
+            drawerForm.classList.add('active');currentAction=act;
+            const i1=document.getElementById('drawerFormInput1'),i2=document.getElementById('drawerFormInput2');
+            i1.value='';i2.value='';i2.style.display='none';i1.type='text';i2.type='text';
+            if(act==='changeName')i1.placeholder='Yeni ad';
+            else if(act==='changeEmail'){i1.placeholder='Yeni e-posta';i2.placeholder='Tekrar';i2.style.display='block';}
+            else if(act==='changePassword'){i1.placeholder='Yeni şifre';i1.type='password';i2.placeholder='Tekrar';i2.style.display='block';i2.type='password';}
+            drawerTitle.textContent='Düzenle';
+            return;
+        }
+        switch(act){
+            case 'notifications': showDrawerContent('🔔 Bildirim Ayarları', `<div style="font-size:13px;">Anlık Bildirimler</div><label style="display:flex;align-items:center;gap:10px;margin:10px 0;font-size:13px;"><input type="checkbox" id="notifToggle" checked> Bildirimleri Aç</label><p style="font-size:11px;color:#888;">Görevler ve mesajlar için bildirim al.</p>`); break;
+            case 'privacy': showDrawerContent('🛡️ Gizlilik ve Güvenlik', `<p style="font-size:13px;">Verileriniz sadece cihazınızda saklanır. Üçüncü taraflarla paylaşılmaz. Uygulama, geri dönüşüm alışkanlıklarınızı takip için minimum bilgi toplar.</p>`); break;
+            case 'language': showDrawerContent('🌐 Dil Seçenekleri', `<select id="langSelect" style="width:100%;padding:10px;border-radius:16px;border:1px solid #cfe5d2;margin:10px 0;"><option>Türkçe</option><option>English (Yakında)</option></select><p style="font-size:11px;color:#888;">Dil desteği geliştirme aşamasında.</p>`); break;
+            case 'stats': showDrawerContent('📊 İstatistiklerim', `<div class="stats-grid" style="margin:0;"><div class="stat-box"><i class="fas fa-weight-scale"></i><div class="stat-value">${currentUser?.totalWaste?.toFixed(1)||'0'}</div><div>kg Atık</div></div><div class="stat-box"><i class="fas fa-cloud"></i><div class="stat-value">${Math.floor(currentUser?.totalCO2||0)}</div><div>kg CO₂</div></div><div class="stat-box"><i class="fas fa-tree"></i><div class="stat-value">${currentUser?.points||0}</div><div>Puan</div></div></div>`); break;
+            case 'badges': showDrawerContent('🏅 Sertifikalarım / Rozetler', `<div style="display:flex;gap:8px;flex-wrap:wrap;"><span class="category-chip"><i class="fas fa-seedling"></i> Başlangıç</span><span class="category-chip"><i class="fas fa-recycle"></i> Geri Dönüşümcü</span><span class="category-chip"><i class="fas fa-leaf"></i> Çevre Dostu</span></div><p style="font-size:11px;color:#888;margin-top:10px;">Atık bildirerek yeni rozetler kazan!</p>`); break;
+            case 'about': showDrawerContent('ℹ️ Uygulama Hakkında', `<p style="font-size:13px;"><strong>Yeşil İz</strong> v1.0</p><p style="font-size:11px;">Geri Dönüşüm Asistanı<br>Sürdürülebilir gelecek için.</p><p style="font-size:10px;color:#888;">© 2026 Tüm hakları saklıdır.</p>`); break;
+            case 'invite': showDrawerContent('📨 Arkadaşını Davet Et', `<p style="font-size:13px;">Uygulama linkini paylaş:</p><input type="text" id="inviteLink" value="https://yesiliz.gov.tr/davet" readonly style="width:100%;padding:10px;border-radius:16px;border:1px solid #cfe5d2;margin:10px 0;"><button class="action-btn" id="copyInviteBtn"><i class="fas fa-copy"></i> Kopyala</button>`); setTimeout(()=>{const btn=document.getElementById('copyInviteBtn');if(btn)btn.addEventListener('click',()=>{navigator.clipboard.writeText('https://yesiliz.gov.tr/davet');showToast('Link kopyalandı!');});},100); break;
+        }
+    }));
+
+    document.getElementById('drawerFormCancel').addEventListener('click',()=>{drawerForm.classList.remove('active');drawerMenu.style.display='flex';drawerTitle.textContent='Hesabım';});
+    document.getElementById('drawerFormSave').addEventListener('click',()=>{
+        if(!currentUser||!currentAction)return;
+        const v1=document.getElementById('drawerFormInput1').value.trim(),v2=document.getElementById('drawerFormInput2').value.trim();
+        if(currentAction==='changeName'){if(v1)updateUserProfile(currentUser.email,v1);}
+        else if(currentAction==='changeEmail'){if(v1&&v2&&v1===v2&&v1.includes('@')&&updateUserEmail(currentUser.email,v1))showToast('✅ Güncellendi');}
+        else if(currentAction==='changePassword'){if(v1&&v2&&v1===v2&&v1.length>=4)updateUserPassword(currentUser.email,v1);}
+        drawerForm.classList.remove('active');drawerMenu.style.display='flex';drawerTitle.textContent='Hesabım';
+    });
+
+    document.getElementById('profileAvatar').addEventListener('click',()=>document.getElementById('avatarFileInput').click());
+    document.getElementById('avatarFileInput').addEventListener('change',(e)=>{const f=e.target.files[0];if(!f||!currentUser)return;const r=new FileReader();r.onload=ev=>{updateUserAvatar(currentUser.email,ev.target.result);showToast('📷 Fotoğraf güncellendi');};r.readAsDataURL(f);});
+
+    // GİRİŞ / KAYIT
+    document.getElementById('doLoginBtn').addEventListener('click',()=>{
+        const email=document.getElementById('loginEmail').value.trim().toLowerCase(),pass=document.getElementById('loginPassword').value;
+        const remember=document.getElementById('rememberMe').checked;
+        if(!email||!pass){showToast('E-posta ve şifre giriniz');return;}
+        const user=findUserByEmail(email);
+        if(user&&user.password===pass){
+            currentUser=user;
+            if(remember) localStorage.setItem(REMEMBER_KEY, JSON.stringify({email, password:pass}));
+            else localStorage.removeItem(REMEMBER_KEY);
+            document.getElementById('loginPage').style.display='none';document.getElementById('appContainer').style.display='flex';
+            refreshUI();refreshLeaderboards();loadFriends();showAI();setTimeout(initMap,200);
+            showToast(`Hoş geldiniz, ${user.displayName}! ♻️`);
+        } else showToast('Hatalı e-posta veya şifre');
+    });
+    document.getElementById('openRegisterBtn').addEventListener('click',(e)=>{e.preventDefault();document.getElementById('registerModal').classList.add('active');});
+    document.getElementById('cancelRegisterBtn').addEventListener('click',()=>document.getElementById('registerModal').classList.remove('active'));
+    document.getElementById('confirmRegisterBtn').addEventListener('click',()=>{
+        const e=document.getElementById('regEmail').value.trim().toLowerCase(),p=document.getElementById('regPassword').value,c=document.getElementById('regPasswordConfirm').value;
+        if(!e||!p||!c)return;
+        if(p!==c){showToast('Şifreler uyuşmuyor');return;}
+        const validationError = validatePassword(p);
+        if(validationError){showToast(validationError);return;}
+        if(findUserByEmail(e)){showToast('Kayıtlı');return;}
+        addUser(e,p,e.split('@')[0]);currentUser=findUserByEmail(e);
+        localStorage.setItem(REMEMBER_KEY, JSON.stringify({email:e, password:p}));
+        document.getElementById('loginEmail').value=e; document.getElementById('loginPassword').value=p;
+        document.getElementById('rememberMe').checked=true;
+        document.getElementById('registerModal').classList.remove('active');
+        document.getElementById('loginPage').style.display='none';document.getElementById('appContainer').style.display='flex';
+        refreshUI();loadFriends();showAI();setTimeout(initMap,200);
+    });
+    document.getElementById('contactSupportBtn').addEventListener('click',()=>document.getElementById('contactModal').classList.add('active'));
+    document.getElementById('closeContactBtn').addEventListener('click',()=>document.getElementById('contactModal').classList.remove('active'));
+    document.getElementById('headerBell').addEventListener('click',()=>showToast('🔔 Yeni görev!'));
+
+    const citySelect=document.getElementById('citySelect');
+    iller.forEach(il=>{let o=document.createElement('option');o.value=il;o.textContent=il;citySelect.appendChild(o);});
+    citySelect.value='İstanbul';
+    citySelect.addEventListener('change',()=>{currentCity=citySelect.value;allPoints=getPointsForCity(currentCity);renderPoints('pointsContainer',2);renderPoints('allPointsContainer',0);if(window.map){window.map.setView(getCoord(currentCity),12);loadMapPoints();}});
+    document.getElementById('refreshMapBtn').addEventListener('click',()=>{if(window.map){loadMapPoints();window.map.invalidateSize();}});
+
+    loadUsers();loadFriends();refreshLeaderboards();renderPoints('pointsContainer',2);renderPoints('allPointsContainer',0);loadRememberedLogin();
+
+    // Oyun Merkezi
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            const tab = btn.dataset.tab;
+            document.getElementById('tabGames').style.display = tab==='games'?'block':'none';
+            document.getElementById('tabFriends').style.display = tab==='friends'?'block':'none';
+            document.getElementById('tabChat').style.display = tab==='chat'?'block':'none';
+            if (tab==='friends') renderFriendList();
+            if (tab==='chat') renderFriendChat();
+        });
+    });
+
+    let selectedFriend = null;
+    function renderFriendList() {
+        const fl = document.getElementById('friendList');
+        const list = getFriendsList();
+        fl.innerHTML = list.length===0 ? '<p style="font-size:11px;color:#888;">Henüz arkadaş yok</p>' :
+            list.map(f => {
+                const u = findUserByEmail(f);
+                const name = u ? u.displayName : f;
+                return `<div class="friend-item"><span class="friend-chat-item" data-email="${f}" style="flex:1;">${name}</span><button class="action-btn" style="padding:4px 8px;font-size:10px;" data-email="${f}">Sil</button></div>`;
+            }).join('');
+        fl.querySelectorAll('.friend-chat-item').forEach(el => {
+            el.addEventListener('click', () => {
+                selectedFriend = el.dataset.email;
+                document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+                document.querySelector('.tab-btn[data-tab="chat"]').classList.add('active');
+                document.getElementById('tabGames').style.display = 'none';
+                document.getElementById('tabFriends').style.display = 'none';
+                document.getElementById('tabChat').style.display = 'block';
+                renderFriendChat();
+            });
+        });
+        fl.querySelectorAll('button').forEach(b => b.addEventListener('click', () => { removeFriend(b.dataset.email); if(selectedFriend===b.dataset.email)selectedFriend=null; renderFriendList(); renderFriendChat(); showToast('Arkadaş silindi'); }));
+    }
+    document.getElementById('addFriendBtn').addEventListener('click', () => {
+        const sel = document.getElementById('friendSelect');
+        const list = getFriendsList();
+        sel.innerHTML = users.filter(u => u.email !== currentUser.email && !list.includes(u.email)).map(u => `<option value="${u.email}">${u.displayName}</option>`).join('');
+        if (sel.innerHTML === '') { showToast('Eklenecek kullanıcı yok'); return; }
+        document.getElementById('friendModal').classList.add('active');
+    });
+    document.getElementById('cancelFriendBtn').addEventListener('click', () => document.getElementById('friendModal').classList.remove('active'));
+    document.getElementById('confirmAddFriendBtn').addEventListener('click', () => {
+        const email = document.getElementById('friendSelect').value;
+        if (addFriend(email)) { showToast('✅ Arkadaş eklendi'); renderFriendList(); }
+        document.getElementById('friendModal').classList.remove('active');
+    });
+
+    function loadFriendChatMessages() { let msgs = []; try { msgs = JSON.parse(localStorage.getItem(FRIEND_CHAT_KEY)) || []; } catch(e) {} return msgs.slice(-50); }
+    function saveFriendChatMessage(msg) { let msgs = loadFriendChatMessages(); msgs.push(msg); if (msgs.length > 100) msgs = msgs.slice(-100); localStorage.setItem(FRIEND_CHAT_KEY, JSON.stringify(msgs)); }
+    function renderFriendChat() {
+        const msgs = loadFriendChatMessages();
+        if (!selectedFriend) { document.getElementById('friendChatMessages').innerHTML = '<p style="color:#888;">Lütfen bir arkadaş seçin</p>'; document.getElementById('chatFriendTitle').textContent = 'Arkadaş Seç'; return; }
+        const friendName = findUserByEmail(selectedFriend)?.displayName || selectedFriend;
+        document.getElementById('chatFriendTitle').textContent = `💬 ${friendName} ile sohbet`;
+        const filtered = msgs.filter(m => (m.from === currentUser?.email && m.to === selectedFriend) || (m.to === currentUser?.email && m.from === selectedFriend));
+        document.getElementById('friendChatMessages').innerHTML = filtered.map(m => {
+            const time = new Date(m.t).toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+            const name = m.from === currentUser?.email ? 'Sen' : (findUserByEmail(m.from)?.displayName||m.from);
+            return `<div style="margin-bottom:4px;"><strong style="font-size:10px;">${name}</strong> <span style="font-size:9px;color:#888;">${time}</span><br><span style="font-size:11px;">${m.text}</span></div>`;
+        }).join('');
+    }
+    function sendFriendChat() { const text = document.getElementById('friendChatInput').value.trim(); if(!text||!currentUser||!selectedFriend)return; saveFriendChatMessage({from:currentUser.email,to:selectedFriend,text,t:Date.now()}); document.getElementById('friendChatInput').value=''; renderFriendChat(); }
+    document.getElementById('friendChatSend').addEventListener('click',sendFriendChat);
+    document.getElementById('friendChatInput').addEventListener('keypress',e=>{if(e.key==='Enter')sendFriendChat();});
+    setInterval(()=>{if(document.getElementById('tabChat').style.display!=='none')renderFriendChat();},3000);
+
+    // 10 Oyun
+    let currentGame = null, gameInterval, gameTimeout, gameActive = false, gameScore = 0, gameTime = 30;
+    const gameCanvas = document.getElementById('gameCanvas'), gameScoreSpan = document.getElementById('gameScoreSpan'), gameTimerSpan = document.getElementById('gameTimer');
+    const startGameBtn = document.getElementById('startGameBtn'), gameTitle = document.getElementById('gameTitle'), gameChatArea = document.getElementById('gameChatArea');
+
+    document.querySelectorAll('.game-card').forEach(card => { card.addEventListener('click', () => { currentGame = card.dataset.game; switchPage('gameplay'); resetGame(); initGame(currentGame); }); });
+    startGameBtn.addEventListener('click', () => { if (gameActive) return; if (currentGame) initGame(currentGame); });
+
+    function resetGame() { if(gameInterval)clearInterval(gameInterval); if(gameTimeout)clearInterval(gameTimeout); gameActive=false; gameScore=0; gameTime=30; gameScoreSpan.textContent='0'; gameTimerSpan.textContent='⏳ 30 sn'; startGameBtn.textContent='Başla'; startGameBtn.disabled=false; gameCanvas.innerHTML=''; gameChatArea.style.display='none'; }
+    function addGamePoints(pts) { gameScore += pts; gameScoreSpan.textContent = gameScore; }
+    function endGame() { clearInterval(gameInterval); clearInterval(gameTimeout); gameActive=false; startGameBtn.disabled=false; startGameBtn.textContent='Tekrar Oyna'; if(currentUser&&gameScore>0){updateUserStats(currentUser.email,gameScore,0,0);showToast(`🎮 Oyun bitti! +${gameScore} puan hesabına eklendi.`);} }
+    function startTimer() { gameTime=30; gameTimerSpan.textContent=`⏳ ${gameTime} sn`; gameTimeout=setInterval(()=>{gameTime--;gameTimerSpan.textContent=`⏳ ${gameTime} sn`;if(gameTime<=0){endGame();gameCanvas.innerHTML='<div style="font-size:24px;">⏰ Süre Bitti</div>';}},1000); }
+    function initGame(game) { resetGame(); gameActive=true; startGameBtn.disabled=true; startGameBtn.textContent='Devam Ediyor'; startTimer(); switch(game) { case 'sorting': initSortingGame(); break; case 'word': initWordGame(); break; case 'match': initMatchGame(); break; case 'click': initClickGame(); break; case 'quiz': initQuizGame(); break; case 'clean': initCleanGame(); break; case 'reflex': initReflexGame(); break; case 'truefalse': initTrueFalseGame(); break; case 'memory': initMemoryGame(); break; case 'sort': initSortGame(); break; } }
+
+    let currentTrashType=null;
+    function initSortingGame(){gameTitle.textContent='♻️ Atık Ayırma';gameCanvas.innerHTML='';const boxes=[{type:'glass',label:'🍾',class:'glass',left:15},{type:'plastic',label:'🥤',class:'plastic',left:85},{type:'paper',label:'📦',class:'paper',left:155},{type:'metal',label:'🥫',class:'metal',left:225}];boxes.forEach(box=>{const div=document.createElement('div');div.className=`recycle-box ${box.class}`;div.textContent=box.label;div.dataset.type=box.type;div.addEventListener('click',()=>handleSortingClick(box.type));gameCanvas.appendChild(div);});spawnSortingTrash();gameInterval=setInterval(spawnSortingTrash,2000);}
+    function spawnSortingTrash(){if(!gameActive)return;const existing=gameCanvas.querySelector('.trash-item');if(existing)existing.remove();const trashTypes={'🥤':'plastic','🍾':'glass','📦':'paper','🥫':'metal'};const emojis=Object.keys(trashTypes);const emoji=emojis[Math.floor(Math.random()*emojis.length)];currentTrashType=trashTypes[emoji];const item=document.createElement('div');item.className='trash-item';item.textContent=emoji;item.style.left=(gameCanvas.clientWidth/2-18)+'px';item.style.top='40px';gameCanvas.appendChild(item);setTimeout(()=>{if(item.parentNode&&gameActive)item.remove();},2500);}
+    function handleSortingClick(boxType){if(!gameActive||!currentTrashType)return;const item=gameCanvas.querySelector('.trash-item');if(!item)return;if(boxType===currentTrashType){addGamePoints(10);showToast('✅ Doğru! +10',600);item.remove();currentTrashType=null;}else{addGamePoints(-5);showToast('❌ Yanlış! -5',600);}}
+    const words=['GERİ','DÖNÜŞÜM','ATIK','CAM','PLASTİK','KAĞIT','METAL','DOĞA','YEŞİL','TEMİZ'];
+    function initWordGame(){gameTitle.textContent='🔤 Kelime Bul';const word=words[Math.floor(Math.random()*words.length)];const shuffled=word.split('').sort(()=>Math.random()-0.5);gameCanvas.innerHTML=`<div style="font-size:14px;margin-bottom:10px;">Karışık harflerden kelimeyi bul</div><div class="word-letters">${shuffled.map(l=>`<div class="word-letter">${l}</div>`).join('')}</div><input type="text" class="word-input" id="wordInput" placeholder="Kelimeyi yaz" maxlength="10"><button class="action-btn" id="wordCheckBtn" style="margin-top:8px;">Kontrol Et</button>`;document.getElementById('wordCheckBtn').addEventListener('click',()=>{const input=document.getElementById('wordInput').value.trim().toUpperCase();if(input===word){addGamePoints(20);showToast('✅ Doğru! +20',600);initWordGame();}else showToast('❌ Tekrar dene',600);});}
+    function initMatchGame(){gameTitle.textContent='🧩 Eşleştirme';const pairs=[{word:'🥤',match:'Plastik'},{word:'🍾',match:'Cam'},{word:'📦',match:'Kağıt'},{word:'🥫',match:'Metal'}];let cards=[];pairs.forEach(p=>{cards.push({text:p.word,pair:p.match,type:'emoji'});cards.push({text:p.match,pair:p.word,type:'text'});});cards=cards.sort(()=>Math.random()-0.5);let flipped=[],matched=0;gameCanvas.innerHTML='<div class="match-grid" id="matchGrid"></div>';const grid=document.getElementById('matchGrid');cards.forEach((card,i)=>{const div=document.createElement('div');div.className='match-card';div.dataset.index=i;div.dataset.pair=card.pair;div.textContent='?';div.addEventListener('click',()=>{if(div.classList.contains('matched')||flipped.length>=2)return;div.textContent=card.text;div.classList.add('flipped');flipped.push({el:div,pair:card.pair,index:i});if(flipped.length===2){if(flipped[0].pair===flipped[1].el.dataset.pair&&flipped[0].index!==flipped[1].index){flipped.forEach(f=>{f.el.classList.add('matched');addGamePoints(15);});matched+=2;if(matched===cards.length){showToast('🎉 Tüm kartlar eşleşti!',1000);endGame();}}else{setTimeout(()=>{flipped.forEach(f=>{f.el.textContent='?';f.el.classList.remove('flipped');});},800);}flipped=[];}});grid.appendChild(div);});}
+    function initClickGame(){gameTitle.textContent='👆 Hızlı Topla';gameCanvas.innerHTML='';gameInterval=setInterval(()=>{if(!gameActive)return;const emojis=['🥤','🍾','📦','🥫','🧃','🧴','🍶'];const emoji=emojis[Math.floor(Math.random()*emojis.length)];const item=document.createElement('div');item.className='click-target';item.textContent=emoji;item.style.left=Math.random()*(gameCanvas.clientWidth-50)+'px';item.style.top=Math.random()*(gameCanvas.clientHeight-50)+'px';item.addEventListener('click',(e)=>{e.stopPropagation();addGamePoints(5);showToast('+5',300);item.remove();});gameCanvas.appendChild(item);setTimeout(()=>{if(item.parentNode)item.remove();},1800);},1000);}
+    const quizQuestions=[{q:'Cam atık hangi renk kutuya atılır?',opts:['Mavi','Yeşil','Sarı','Gri'],ans:1},{q:'Plastik şişe kaç yılda yok olur?',opts:['10','100','450','1000'],ans:2},{q:'Hangisi geri dönüştürülemez?',opts:['Gazete','Cam şişe','Islak mendil','Alüminyum'],ans:2},{q:'Kağıt geri dönüşümü ile ne tasarruf edilir?',opts:['Petrol','Ağaç','Su','Elektrik'],ans:1},{q:'Hangi atık türü tehlikeli atıktır?',opts:['Pil','Kağıt','Cam','Plastik'],ans:0}];let currentQIndex=0;
+    function initQuizGame(){gameTitle.textContent='🧠 Bilgi Testi';currentQIndex=0;showQuizQuestion();}
+    function showQuizQuestion(){if(currentQIndex>=quizQuestions.length){showToast('🎉 Tüm sorular bitti!',1000);endGame();return;}const q=quizQuestions[currentQIndex];gameCanvas.innerHTML=`<div style="font-weight:700;margin-bottom:10px;">${q.q}</div>`+q.opts.map((opt,i)=>`<div class="quiz-option" data-idx="${i}">${opt}</div>`).join('');gameCanvas.querySelectorAll('.quiz-option').forEach(opt=>{opt.addEventListener('click',()=>{const idx=parseInt(opt.dataset.idx);if(idx===q.ans){opt.classList.add('correct');addGamePoints(15);showToast('✅ +15',600);}else{opt.classList.add('wrong');showToast('❌ Yanlış',600);gameCanvas.querySelector(`.quiz-option[data-idx="${q.ans}"]`).classList.add('correct');}gameCanvas.querySelectorAll('.quiz-option').forEach(o=>o.style.pointerEvents='none');setTimeout(()=>{currentQIndex++;showQuizQuestion();},1200);});});}
+    function initCleanGame(){gameTitle.textContent='🧹 Sokak Temizleme';gameCanvas.innerHTML='<div style="font-size:14px;margin-top:10px;">Düşen çöpleri yakala!</div>';gameChatArea.style.display='flex';gameInterval=setInterval(()=>{if(!gameActive)return;const emojis=['🥤','🍾','📦','🥫','🧃','🧴','🍶','🗑️'];const emoji=emojis[Math.floor(Math.random()*emojis.length)];const trash=document.createElement('div');trash.className='falling-trash';trash.textContent=emoji;trash.style.left=Math.random()*(gameCanvas.clientWidth-40)+10+'px';trash.style.top='-50px';gameCanvas.appendChild(trash);let pos=-50;const fallInterval=setInterval(()=>{if(!gameActive||!trash.parentNode){clearInterval(fallInterval);return;}pos+=5;trash.style.top=pos+'px';if(pos>gameCanvas.clientHeight){trash.remove();clearInterval(fallInterval);}},50);trash.addEventListener('click',()=>{addGamePoints(5);showToast('+5',300);trash.remove();clearInterval(fallInterval);});setTimeout(()=>{if(trash.parentNode){trash.remove();clearInterval(fallInterval);}},5000);},1200);}
+    function initReflexGame(){gameTitle.textContent='🍃 Refleks Testi';gameCanvas.innerHTML='<div style="font-size:14px;">Yeşil yapraklara tıkla, kırmızılardan kaçın!</div>';gameInterval=setInterval(()=>{if(!gameActive)return;const isGood=Math.random()>0.4;const emoji=isGood?'🍃':'❌';const item=document.createElement('div');item.className='click-target';item.textContent=emoji;item.style.left=Math.random()*(gameCanvas.clientWidth-50)+'px';item.style.top=Math.random()*(gameCanvas.clientHeight-50)+'px';item.addEventListener('click',(e)=>{e.stopPropagation();if(isGood){addGamePoints(5);showToast('+5',300);}else{addGamePoints(-3);showToast('-3',300);}item.remove();});gameCanvas.appendChild(item);setTimeout(()=>{if(item.parentNode)item.remove();},1200);},1000);}
+    const trueFalseQuestions=[{q:'Cam atıklar geri dönüştürülebilir.',ans:true},{q:'Plastik poşetler doğada 1 yılda çözülür.',ans:false},{q:'Piller tehlikeli atıktır.',ans:true},{q:'Islak mendil geri dönüştürülebilir.',ans:false},{q:'Kağıt geri dönüşümü ile ağaçlar korunur.',ans:true}];let tfIndex=0;
+    function initTrueFalseGame(){gameTitle.textContent='✅ Doğru/Yanlış';tfIndex=0;showTFQuestion();}
+    function showTFQuestion(){if(tfIndex>=trueFalseQuestions.length){showToast('🎉 Tüm sorular bitti!',1000);endGame();return;}const q=trueFalseQuestions[tfIndex];gameCanvas.innerHTML=`<div style="font-weight:700;margin-bottom:10px;">${q.q}</div><button class="action-btn" id="tfTrue" style="background:#a7c957;color:white;margin:5px;">✅ Doğru</button><button class="action-btn" id="tfFalse" style="background:#ef9a9a;color:white;margin:5px;">❌ Yanlış</button>`;document.getElementById('tfTrue').addEventListener('click',()=>{if(q.ans===true){addGamePoints(10);showToast('✅ +10',600);}else{showToast('❌ Yanlış cevap',600);}tfIndex++;setTimeout(showTFQuestion,800);});document.getElementById('tfFalse').addEventListener('click',()=>{if(q.ans===false){addGamePoints(10);showToast('✅ +10',600);}else{showToast('❌ Yanlış cevap',600);}tfIndex++;setTimeout(showTFQuestion,800);});}
+    function initMemoryGame(){gameTitle.textContent='🧠 Hafıza Oyunu';const emojis=['🥤','🍾','📦','🥫','🧃','🧴','🍶','🗑️'];const selected=emojis.sort(()=>Math.random()-0.5).slice(0,4);let cards=[...selected,...selected].sort(()=>Math.random()-0.5);let flipped=[],matched=0;gameCanvas.innerHTML='<div class="match-grid" id="memGrid" style="grid-template-columns:1fr 1fr 1fr 1fr;"></div>';const grid=document.getElementById('memGrid');cards.forEach((emoji,i)=>{const div=document.createElement('div');div.className='match-card';div.textContent='?';div.addEventListener('click',()=>{if(div.classList.contains('matched')||flipped.length>=2)return;div.textContent=emoji;div.classList.add('flipped');flipped.push({el:div,emoji,index:i});if(flipped.length===2){if(flipped[0].emoji===flipped[1].emoji&&flipped[0].index!==flipped[1].index){flipped.forEach(f=>{f.el.classList.add('matched');addGamePoints(10);});matched+=2;if(matched===cards.length){showToast('🎉 Hepsini buldun!',1000);endGame();}}else{setTimeout(()=>{flipped.forEach(f=>{f.el.textContent='?';f.el.classList.remove('flipped');});},800);}flipped=[];}});grid.appendChild(div);});}
+    const sortItems=[{name:'🥤 Plastik Şişe',recyclable:true},{name:'🍾 Cam Kavanoz',recyclable:true},{name:'📦 Karton Kutu',recyclable:true},{name:'🥫 Alüminyum Kutu',recyclable:true},{name:'🧃 Pipet',recyclable:false},{name:'🧴 Islak Mendil',recyclable:false},{name:'🍶 Porselen Tabak',recyclable:false},{name:'🗑️ Strafor Köpük',recyclable:false}];let sortIndex=0;
+    function initSortGame(){gameTitle.textContent='📋 Hızlı Sırala';sortIndex=0;showSortItem();}
+    function showSortItem(){if(sortIndex>=sortItems.length){showToast('🎉 Hepsi doğru!',1000);endGame();return;}const item=sortItems[sortIndex];gameCanvas.innerHTML=`<div style="font-size:40px;">${item.name}</div><div style="margin:10px 0;font-size:13px;">Bu atık geri dönüştürülebilir mi?</div><button class="action-btn" id="sortYes" style="background:#a7c957;color:white;margin:5px;">✅ Evet</button><button class="action-btn" id="sortNo" style="background:#ef9a9a;color:white;margin:5px;">❌ Hayır</button>`;document.getElementById('sortYes').addEventListener('click',()=>{if(item.recyclable){addGamePoints(10);showToast('✅ Doğru +10',600);}else{showToast('❌ Yanlış',600);}sortIndex++;setTimeout(showSortItem,800);});document.getElementById('sortNo').addEventListener('click',()=>{if(!item.recyclable){addGamePoints(10);showToast('✅ Doğru +10',600);}else{showToast('❌ Yanlış',600);}sortIndex++;setTimeout(showSortItem,800);});}
+
+    const gameChatMessagesDiv=document.getElementById('gameChatMessages'),gameChatInput=document.getElementById('gameChatInput'),gameChatSend=document.getElementById('gameChatSend');
+    const GAME_CHAT_KEY='yesiliz_game_chat_final';
+    function loadGameChatMessages(){let msgs=[];try{msgs=JSON.parse(localStorage.getItem(GAME_CHAT_KEY))||[];}catch(e){}return msgs.slice(-30);}
+    function saveGameChatMessage(msg){let msgs=loadGameChatMessages();msgs.push(msg);if(msgs.length>50)msgs=msgs.slice(-50);localStorage.setItem(GAME_CHAT_KEY,JSON.stringify(msgs));}
+    function renderGameChat(){const msgs=loadGameChatMessages();gameChatMessagesDiv.innerHTML=msgs.map(m=>{const time=new Date(m.t).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});return `<div style="margin-bottom:4px;"><strong style="font-size:10px;">${m.user}</strong> <span style="font-size:9px;color:#888;">${time}</span><br><span style="font-size:11px;">${m.text}</span></div>`;}).join('');gameChatMessagesDiv.scrollTop=gameChatMessagesDiv.scrollHeight;}
+    function sendGameChatMessage(){const text=gameChatInput.value.trim();if(!text||!currentUser)return;saveGameChatMessage({user:currentUser.displayName||'Anonim',text,t:Date.now()});gameChatInput.value='';renderGameChat();}
+    gameChatSend.addEventListener('click',sendGameChatMessage);
+    gameChatInput.addEventListener('keypress',e=>{if(e.key==='Enter')sendGameChatMessage();});
+})();
+</script>
+</body>
+</html>
